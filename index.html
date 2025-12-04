@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iTunes vs Spotify - Comparateur</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #581c87 50%, #0f172a 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 24px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { text-align: center; font-size: 2rem; margin-bottom: 8px; }
+        .subtitle { text-align: center; color: #94a3b8; margin-bottom: 32px; }
+        .card { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+        h2 { margin-bottom: 16px; font-size: 1.1rem; }
+        .params-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 600px) { .params-grid { grid-template-columns: 1fr; } }
+        .itunes-box { background: rgba(252,60,68,0.1); border: 1px solid rgba(252,60,68,0.3); border-radius: 12px; padding: 16px; }
+        .spotify-box { background: rgba(29,185,84,0.1); border: 1px solid rgba(29,185,84,0.3); border-radius: 12px; padding: 16px; }
+        .box-title { font-weight: 600; margin-bottom: 12px; }
+        .itunes-box .box-title { color: #fc3c44; }
+        .spotify-box .box-title { color: #1DB954; }
+        .input-group { margin-bottom: 16px; }
+        .input-group:last-child { margin-bottom: 0; }
+        label { display: block; font-size: 14px; color: #cbd5e1; margin-bottom: 8px; }
+        input { 
+            width: 100%; 
+            background: rgba(255,255,255,0.1); 
+            border: 1px solid rgba(255,255,255,0.2); 
+            border-radius: 8px; 
+            padding: 10px 16px; 
+            color: white; 
+            font-size: 16px;
+        }
+        input:focus { outline: none; border-color: #a855f7; }
+        .hint { font-size: 12px; color: #64748b; margin-top: 8px; }
+        .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+        @media (max-width: 600px) { .results-grid { grid-template-columns: 1fr; } }
+        .result-card { 
+            background: linear-gradient(135deg, rgba(168,85,247,0.2) 0%, rgba(139,92,246,0.2) 100%);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px; 
+            padding: 20px; 
+        }
+        .result-card.green { background: linear-gradient(135deg, rgba(34,197,94,0.2) 0%, rgba(16,185,129,0.2) 100%); }
+        .result-card.blue { background: linear-gradient(135deg, rgba(59,130,246,0.2) 0%, rgba(6,182,212,0.2) 100%); }
+        .result-label { font-size: 14px; color: #94a3b8; margin-bottom: 4px; }
+        .result-value { font-size: 1.5rem; font-weight: 700; }
+        .result-sub { font-size: 12px; color: #64748b; margin-top: 4px; }
+        .chart-container { position: relative; height: 350px; }
+        .analysis { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 20px; margin-top: 24px; }
+        .analysis h3 { margin-bottom: 8px; }
+        .analysis p { font-size: 14px; color: #cbd5e1; line-height: 1.6; }
+        .analysis .tip { font-size: 12px; color: #64748b; margin-top: 12px; }
+        .green-text { color: #4ade80; font-weight: 500; }
+        .yellow-text { color: #fbbf24; font-weight: 500; }
+        .red-text { color: #f87171; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 iTunes vs Spotify</h1>
+        <p class="subtitle">Trouve ton point d'équilibre</p>
+        
+        <div class="card">
+            <h2>Paramètres</h2>
+            <div class="params-grid">
+                <div class="itunes-box">
+                    <div class="box-title">🍎 iTunes</div>
+                    <div class="input-group">
+                        <label>Titres initiaux à acheter</label>
+                        <input type="number" id="titresInitiaux" value="2000">
+                    </div>
+                    <div class="input-group">
+                        <label>Prix par morceau (CHF)</label>
+                        <input type="number" step="0.05" id="prixMorceau" value="1.00">
+                    </div>
+                    <div class="input-group">
+                        <label>Nouvelles chansons / année</label>
+                        <input type="number" id="nouvellesChansons" value="50">
+                    </div>
+                </div>
+                
+                <div class="spotify-box">
+                    <div class="box-title">🎧 Spotify</div>
+                    <div class="input-group">
+                        <label>Abonnement / mois (CHF)</label>
+                        <input type="number" step="0.05" id="prixSpotify" value="12.95">
+                        <p class="hint">Solo ≈ 12.95 • Duo ≈ 8.50/pers • Famille ≈ 4.30/pers</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-grid">
+            <div class="result-card">
+                <div class="result-label">Coût initial iTunes</div>
+                <div class="result-value" id="coutInitial">2'000 CHF</div>
+                <div class="result-sub" id="coutAnnuel">+ 50 CHF/an</div>
+            </div>
+            <div class="result-card green">
+                <div class="result-label">Break-even</div>
+                <div class="result-value" id="breakEven">19.0 ans</div>
+                <div class="result-sub" id="breakEvenMois">≈ 228 mois</div>
+            </div>
+            <div class="result-card blue">
+                <div class="result-label">Coût Spotify / an</div>
+                <div class="result-value" id="coutSpotifyAn">155 CHF</div>
+                <div class="result-sub">Récurrent, catalogue complet</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Évolution des coûts dans le temps</h2>
+            <div class="chart-container">
+                <canvas id="chart"></canvas>
+            </div>
+        </div>
+
+        <div class="analysis">
+            <h3>📊 Analyse</h3>
+            <p id="analysisText"></p>
+            <p class="tip">💡 N'oublie pas : Spotify te donne accès à tout le catalogue, alors qu'iTunes = seulement ce que tu achètes.</p>
+        </div>
+    </div>
+
+    <script>
+        let chart;
+        
+        function formatCHF(value) {
+            return value.toLocaleString('fr-CH') + ' CHF';
+        }
+
+        function calculate() {
+            const titresInitiaux = parseFloat(document.getElementById('titresInitiaux').value) || 0;
+            const prixMorceau = parseFloat(document.getElementById('prixMorceau').value) || 0;
+            const nouvellesChansons = parseFloat(document.getElementById('nouvellesChansons').value) || 0;
+            const prixSpotify = parseFloat(document.getElementById('prixSpotify').value) || 0;
+
+            const coutInitial = titresInitiaux * prixMorceau;
+            const coutAnnuelNouvelles = nouvellesChansons * prixMorceau;
+            const coutAnnuelSpotify = prixSpotify * 12;
+
+            let breakEvenYears;
+            if (coutAnnuelSpotify <= coutAnnuelNouvelles) {
+                breakEvenYears = Infinity;
+            } else {
+                breakEvenYears = coutInitial / (coutAnnuelSpotify - coutAnnuelNouvelles);
+            }
+
+            // Update results
+            document.getElementById('coutInitial').textContent = formatCHF(coutInitial);
+            document.getElementById('coutAnnuel').textContent = '+ ' + formatCHF(coutAnnuelNouvelles) + '/an';
+            document.getElementById('coutSpotifyAn').textContent = formatCHF(Math.round(coutAnnuelSpotify));
+            
+            if (breakEvenYears === Infinity) {
+                document.getElementById('breakEven').textContent = '∞';
+                document.getElementById('breakEvenMois').textContent = 'iTunes toujours plus cher';
+            } else {
+                document.getElementById('breakEven').textContent = breakEvenYears.toFixed(1) + ' ans';
+                document.getElementById('breakEvenMois').textContent = '≈ ' + Math.round(breakEvenYears * 12) + ' mois';
+            }
+
+            // Analysis text
+            let analysisText;
+            if (breakEvenYears === Infinity) {
+                analysisText = `<span class="red-text">iTunes reste toujours plus cher</span> car tes achats annuels (${formatCHF(coutAnnuelNouvelles)}) dépassent le coût Spotify (${formatCHF(Math.round(coutAnnuelSpotify))}/an).`;
+            } else if (breakEvenYears < 5) {
+                analysisText = `Avec tes paramètres, <span class="green-text">Spotify devient plus cher après ${breakEvenYears.toFixed(1)} ans</span>. Si tu comptes garder ta bibliothèque plus longtemps, l'achat iTunes est plus rentable à long terme.`;
+            } else if (breakEvenYears < 10) {
+                analysisText = `Le break-even est à <span class="yellow-text">${breakEvenYears.toFixed(1)} ans</span>. C'est un horizon moyen — à toi de voir si tu veux t'engager sur cette durée avec iTunes.`;
+            } else {
+                analysisText = `Avec un break-even à <span class="red-text">${breakEvenYears.toFixed(1)} ans</span>, Spotify reste économique pendant longtemps. Difficile de justifier l'achat iTunes sauf si tu tiens vraiment à "posséder" ta musique.`;
+            }
+            document.getElementById('analysisText').innerHTML = analysisText;
+
+            // Chart data
+            const maxYears = Math.min(Math.max(Math.ceil(breakEvenYears * 1.5), 5), 30);
+            const labels = [];
+            const spotifyData = [];
+            const itunesData = [];
+
+            for (let year = 0; year <= maxYears; year++) {
+                labels.push(year);
+                spotifyData.push(Math.round(year * coutAnnuelSpotify));
+                itunesData.push(Math.round(coutInitial + (year * coutAnnuelNouvelles)));
+            }
+
+            updateChart(labels, spotifyData, itunesData, breakEvenYears);
+        }
+
+        function updateChart(labels, spotifyData, itunesData, breakEvenYears) {
+            const ctx = document.getElementById('chart').getContext('2d');
+            
+            if (chart) {
+                chart.destroy();
+            }
+
+            const breakEvenPlugin = {
+                id: 'breakEvenLine',
+                afterDraw: (chart) => {
+                    if (breakEvenYears !== Infinity && breakEvenYears <= 30) {
+                        const xAxis = chart.scales.x;
+                        const yAxis = chart.scales.y;
+                        const x = xAxis.getPixelForValue(breakEvenYears);
+                        const ctx = chart.ctx;
+                        
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.setLineDash([5, 5]);
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 2;
+                        ctx.moveTo(x, yAxis.top);
+                        ctx.lineTo(x, yAxis.bottom);
+                        ctx.stroke();
+                        
+                        ctx.fillStyle = '#fbbf24';
+                        ctx.font = '12px sans-serif';
+                        ctx.fillText('Break-even', x + 5, yAxis.top + 15);
+                        ctx.restore();
+                    }
+                }
+            };
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Spotify (cumulé)',
+                            data: spotifyData,
+                            borderColor: '#1DB954',
+                            backgroundColor: 'rgba(29, 185, 84, 0.1)',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.1,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'iTunes (cumulé)',
+                            data: itunesData,
+                            borderColor: '#fc3c44',
+                            backgroundColor: 'rgba(252, 60, 68, 0.1)',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.1,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Années',
+                                color: '#94a3b8'
+                            },
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'CHF',
+                                color: '#94a3b8'
+                            },
+                            ticks: { 
+                                color: '#94a3b8',
+                                callback: (value) => value.toLocaleString('fr-CH')
+                            },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { 
+                                color: '#e2e8f0',
+                                usePointStyle: true,
+                                pointStyle: 'line'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => context.dataset.label + ': ' + context.parsed.y.toLocaleString('fr-CH') + ' CHF'
+                            }
+                        }
+                    }
+                },
+                plugins: [breakEvenPlugin]
+            });
+        }
+
+        // Event listeners
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+
+        // Initial calculation
+        calculate();
+    </script>
+</body>
+</html>
